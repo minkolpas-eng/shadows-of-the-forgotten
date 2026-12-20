@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    name: Build Android APK
+    name: Build Signed Android APK
     runs-on: ubuntu-latest
 
     steps:
@@ -27,12 +27,10 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
-        with:
-          packages: 'platform-tools'
 
       - name: Install Android SDK packages
         run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -43,20 +41,25 @@ jobs:
         run: |
           unzip -q ShadowsOfTheForgotten_Android_Project_2_4_7.zip -d android-project
 
-      - name: Check project files
+      - name: Verify project
         run: |
           test -f android-project/settings.gradle
           test -f android-project/app/build.gradle
           test -f android-project/app/src/main/AndroidManifest.xml
+          test -f android-project/app/src/main/assets/index.html
 
-      - name: Build APK
+      - name: Build signed Debug APK
         run: |
-          gradle -p android-project --no-daemon assembleRelease
+          gradle -p android-project --no-daemon assembleDebug
+
+      - name: Verify APK
+        run: |
+          test -s android-project/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Shadows-Of-The-Forgotten-APK
-          path: android-project/app/build/outputs/apk/release/*.apk
+          path: android-project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           
