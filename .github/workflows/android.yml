@@ -1,17 +1,22 @@
+
 name: Build Android APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
 
 permissions:
   contents: read
 
 jobs:
   build:
+    name: Build Android APK
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup Java
@@ -21,28 +26,37 @@ jobs:
           java-version: '17'
 
       - name: Setup Android SDK
-        
         uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
 
-      - name: Accept Android licenses
-        run: yes | sdkmanager --licenses
-
-      - name: Install Android SDK
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Extract project
-        run: unzip ShadowsOfTheForgotten_Android_Project_2_4_7.zip -d android-project
+      - name: Extract Android project
+        run: |
+          unzip -q ShadowsOfTheForgotten_Android_Project_2_4_7.zip -d android-project
+
+      - name: Check project files
+        run: |
+          test -f android-project/settings.gradle
+          test -f android-project/app/build.gradle
+          test -f android-project/app/src/main/AndroidManifest.xml
 
       - name: Build APK
-        run: gradle -p android-project assembleDebug
+        run: |
+          gradle -p android-project --no-daemon assembleRelease
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Shadows-Of-The-Forgotten-APK
-          path: android-project/app/build/outputs/apk/debug/app-debug.apk
+          path: android-project/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          
